@@ -1,2 +1,0 @@
-"""Local FFmpeg helpers."""
-
