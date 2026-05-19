@@ -44,6 +44,7 @@ class WhisperDependencyStatus:
 def find_whisper_executable() -> str | None:
     search_roots = [
         PROJECT_ROOT / ".tools" / "whisper",
+        PROJECT_ROOT / ".tools" / "whisper" / "Release",
         PROJECT_ROOT / ".tools" / "whisper" / "bin",
         PROJECT_ROOT / ".tools" / "whisper" / "build" / "bin",
         PROJECT_ROOT / ".tools" / "whisper" / "build" / "bin" / "Release",
@@ -61,9 +62,15 @@ def find_whisper_executable() -> str | None:
 
     for name in names:
         found = shutil.which(name)
-        if found:
+        if found and _looks_like_whisper_executable(Path(found), names):
             return found
     return None
+
+
+def _looks_like_whisper_executable(path: Path, allowed_names: tuple[str, ...]) -> bool:
+    if not path.is_file():
+        return False
+    return path.name.lower() in {name.lower() for name in allowed_names}
 
 
 def find_model_file() -> str | None:
@@ -89,4 +96,3 @@ def dependency_status() -> WhisperDependencyStatus:
         whisper_path=find_whisper_executable(),
         model_path=find_model_file(),
     )
-

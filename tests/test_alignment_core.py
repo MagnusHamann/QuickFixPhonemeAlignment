@@ -10,6 +10,7 @@ from pathlib import Path
 from align.draft_aligner import DraftAlignmentEngine
 from align.mfa_dependencies import _looks_like_acoustic_model
 from align.targeting import apply_alignment_scope, normalize_phone_symbol
+from align.textgrid_parser import parse_mfa_textgrid
 from alignment.models import AlignmentOptions, validate_intervals
 from exporters.bundle import write_alignment_bundle
 from exporters.textgrid import write_textgrid
@@ -190,6 +191,48 @@ class PresetTests(unittest.TestCase):
             (model_dir / "meta.yaml").write_text("name: english_mfa", encoding="utf-8")
             self.assertTrue(_looks_like_acoustic_model(archive))
             self.assertTrue(_looks_like_acoustic_model(model_dir))
+
+    def test_mfa_textgrid_parser_nests_phones_in_words(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            audio = root / "sample.wav"
+            transcript = root / "sample.lab"
+            textgrid = root / "sample.TextGrid"
+            _write_silent_wav(audio, seconds=1.0)
+            transcript.write_text("hello", encoding="utf-8")
+            textgrid.write_text(
+                "\n".join(
+                    [
+                        'File type = "ooTextFile"',
+                        'Object class = "TextGrid"',
+                        "item [1]:",
+                        '    class = "IntervalTier"',
+                        '    name = "words"',
+                        "    intervals [1]:",
+                        "        xmin = 0",
+                        "        xmax = 0.5",
+                        '        text = "hello"',
+                        "item [2]:",
+                        '    class = "IntervalTier"',
+                        '    name = "phones"',
+                        "    intervals [1]:",
+                        "        xmin = 0",
+                        "        xmax = 0.2",
+                        '        text = "HH"',
+                        "    intervals [2]:",
+                        "        xmin = 0.2",
+                        "        xmax = 0.5",
+                        '        text = "AH"',
+                    ]
+                ),
+                encoding="utf-8",
+            )
+
+            result = parse_mfa_textgrid(textgrid, audio, transcript, "sample")
+
+            self.assertEqual(result.flags, ["mfa_alignment_engine"])
+            self.assertEqual(result.words[0].text, "hello")
+            self.assertEqual([phone.symbol for phone in result.words[0].phones], ["HH", "AH"])
 
 
 def _write_silent_wav(path: Path, seconds: float) -> None:

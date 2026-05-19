@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal, Slot
 
 from align.draft_aligner import DraftAlignmentEngine
+from align.mfa_aligner import MfaAlignmentEngine
 from align.targeting import apply_alignment_scope
 from alignment.models import AlignmentOptions, CorpusItem, validate_intervals
 from exporters.bundle import write_alignment_bundle
@@ -30,6 +31,7 @@ class AlignmentBatchProcessor(QObject):
         self.options = options
         self.runner = runner
         self.engine = DraftAlignmentEngine()
+        self.mfa_engine = MfaAlignmentEngine()
         self._cancelled = False
 
     def cancel(self) -> None:
@@ -84,20 +86,24 @@ class AlignmentBatchProcessor(QObject):
                     raise RuntimeError("Transcript did not contain alignment-ready tokens.")
                 self.log_message.emit(f"Tokens: {len(tokens)} ({transcript_preview(tokens)})")
 
-                pronunciations = resolver.resolve(tokens)
-                unresolved = [entry.token.text for entry in pronunciations if entry.source == "unresolved"]
-                generated = [entry.token.text for entry in pronunciations if entry.source == "g2p"]
-                if unresolved:
-                    self.log_message.emit(f"Missing pronunciations: {', '.join(unresolved[:20])}")
-                if generated:
-                    self.log_message.emit(f"Generated local G2P pronunciations: {', '.join(generated[:20])}")
-
-                result = self.engine.align(item.audio_path, item.transcript_path, pronunciations, self.runner)
+                if self.options.alignment_backend == "mfa":
+                    result = self.mfa_engine.align(item, self.options, self.log_message.emit)
+                else:
+                    pronunciations = resolver.resolve(tokens)
+                    unresolved = [entry.token.text for entry in pronunciations if entry.source == "unresolved"]
+                    generated = [entry.token.text for entry in pronunciations if entry.source == "g2p"]
+                    if unresolved:
+                        self.log_message.emit(f"Missing pronunciations: {', '.join(unresolved[:20])}")
+                    if generated:
+                        self.log_message.emit(f"Generated local G2P pronunciations: {', '.join(generated[:20])}")
+                    result = self.engine.align(item.audio_path, item.transcript_path, pronunciations, self.runner)
                 result.metadata["local_presets"] = {
                     "whisper_executable": self.options.whisper_executable,
                     "whisper_model_path": self.options.whisper_model_path,
+                    "alignment_backend": self.options.alignment_backend,
                     "mfa_executable": self.options.mfa_executable,
                     "mfa_acoustic_model_path": self.options.mfa_acoustic_model_path,
+                    "mfa_dictionary_path": self.options.mfa_dictionary_path,
                 }
                 if self.options.mfa_executable and self.options.mfa_acoustic_model_path:
                     result.flags.append("mfa_preset_available")

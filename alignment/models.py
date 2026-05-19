@@ -178,8 +178,10 @@ class AlignmentOptions:
     dictionary_path: str = ""
     whisper_executable: str = ""
     whisper_model_path: str = ""
+    alignment_backend: str = "draft"
     mfa_executable: str = ""
     mfa_acoustic_model_path: str = ""
+    mfa_dictionary_path: str = ""
     lowercase: bool = True
     g2p_unknowns: bool = True
     alignment_mode: str = "phonemes_in_words"
@@ -192,10 +194,20 @@ class AlignmentOptions:
     export_csv: bool = True
 
     def validate(self) -> None:
+        valid_backends = {"draft", "mfa"}
         valid_modes = {"specific_word", "phonemes_in_words"}
         valid_positions = {"any", "sentence_initial", "sentence_medial", "sentence_final"}
+        if self.alignment_backend not in valid_backends:
+            raise ValueError("Choose a valid alignment backend.")
         if self.alignment_mode not in valid_modes:
             raise ValueError("Choose a valid alignment mode.")
+        if self.alignment_backend == "mfa":
+            if not self.mfa_executable.strip():
+                raise ValueError("Choose or install the local MFA executable for Full MFA mode.")
+            if not self.mfa_acoustic_model_path.strip():
+                raise ValueError("Choose or install an MFA acoustic model for Full MFA mode.")
+            if not (self.mfa_dictionary_path.strip() or self.dictionary_path.strip()):
+                raise ValueError("Choose or install an MFA dictionary for Full MFA mode.")
         if self.alignment_mode == "specific_word" and not self.target_word.strip():
             raise ValueError("Enter a word for Align specific word.")
         if self.position_filter not in valid_positions:

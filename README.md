@@ -10,7 +10,7 @@ The first version includes a built-in local draft aligner so a user can immediat
 - Classifies audio, transcripts, transcript-only records, and lexicon assets.
 - Groups audio with same-stem transcripts.
 - Preset local Whisper model setup matching the QuickFixTranscription default model workflow.
-- Local MFA preset discovery for the executable and acoustic model.
+- Full MFA mode with local micromamba-based install into `.tools/mfa`, plus default MFA acoustic/dictionary model setup.
 - Reads `.txt`, `.lab`, simple JSON transcript files, and TextGrid text labels.
 - Normalizes transcript text into alignment-ready tokens.
 - Resolves pronunciations from a local dictionary and optional local G2P fallback.
@@ -87,6 +87,7 @@ The app also auto-detects local Whisper assets from:
 
 ```text
 .tools/whisper/
+.tools/whisper/Release/
 .tools/whisper/bin/
 .tools/whisper/build/bin/
 .tools/whisper/build/bin/Release/
@@ -101,11 +102,13 @@ For MFA, the app checks:
 .tools/mfa/
 .tools/mfa/bin/
 .tools/mfa/Scripts/
+.tools/mfa/env/
 .tools/mfa/models/
+.tools/mfa/root/
 models/mfa/
 ```
 
-The app can also use manually selected paths in the Local presets panel.
+During setup, the app attempts to install Montreal Forced Aligner into `.tools/mfa/env` using a local micromamba binary, then downloads the default `english_us_arpa` acoustic model and dictionary with MFA's own model manager. It sets `MFA_ROOT_DIR` to `.tools/mfa/root`, so saved MFA models stay inside the app folder. The app can also use manually selected paths in the Local presets panel.
 
 ## Input Matching
 
@@ -157,4 +160,4 @@ This first shareable build uses a local draft alignment engine:
 5. Apply any word, sentence-position, or following-phoneme targeting filters.
 6. Mark draft timings and generated pronunciations for manual review.
 
-That gives the QuickFix review/export workflow immediately, while keeping the engine layer ready for a stricter MFA forced-aligner backend.
+For stricter alignment, choose **Full MFA forced alignment** in the Local presets panel. Draft mode remains available when MFA has not been installed yet.

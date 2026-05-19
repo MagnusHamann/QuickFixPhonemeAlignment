@@ -9,11 +9,14 @@ models/mfa/english_mfa.zip
 models/mfa/english_mfa/
 ```
 
-QuickFixPhonemeAlignment also checks:
+QuickFixPhonemeAlignment also checks and/or creates:
 
 ```text
 .tools/mfa/models/
+.tools/mfa/root/
+.tools/mfa/env/
 ```
 
-Do not commit MFA model archives or extracted model folders. They are local dependencies and can be large.
+Setup installs MFA into `.tools/mfa/env` using micromamba and asks MFA to save default models under `.tools/mfa/root` via `MFA_ROOT_DIR`.
 
+Do not commit MFA model archives, extracted model folders, or local MFA environments. They are local dependencies and can be large.

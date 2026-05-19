@@ -50,4 +50,4 @@ After bootstrap, the app launches with a drag-and-drop corpus GUI. Users can dro
 
 Alignment targeting options include specific-word alignment, phonemes in selected words or all words, sentence-initial/medial/final filters, and following-phoneme filters typed as IPA or keyboard letters.
 
-Setup should check/download the preset local Whisper model into `models/ggml-base.bin` and detect local MFA assets from `.tools/mfa`, `.tools/mfa/bin`, `.tools/mfa/Scripts`, `.tools/mfa/models`, and `models/mfa`.
+Setup should check/download the preset local Whisper model into `models/ggml-base.bin`, install MFA locally under `.tools/mfa/env` with micromamba when needed, set MFA's root to `.tools/mfa/root`, and download the default `english_us_arpa` MFA acoustic model and dictionary for Full MFA mode.

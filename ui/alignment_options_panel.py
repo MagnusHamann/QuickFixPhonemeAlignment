@@ -46,12 +46,18 @@ class AlignmentOptionsPanel(QWidget):
         self.whisper_model_path.setPlaceholderText("Preset local Whisper model")
         self.whisper_model_browse = QPushButton("Browse")
 
+        self.alignment_backend = QComboBox()
+        self.alignment_backend.addItem("Draft local aligner", "draft")
+        self.alignment_backend.addItem("Full MFA forced alignment", "mfa")
         self.mfa_path = QLineEdit()
         self.mfa_path.setPlaceholderText("Preset MFA executable")
         self.mfa_browse = QPushButton("Browse")
         self.mfa_model_path = QLineEdit()
         self.mfa_model_path.setPlaceholderText("Preset MFA acoustic model")
         self.mfa_model_browse = QPushButton("Browse")
+        self.mfa_dictionary_path = QLineEdit()
+        self.mfa_dictionary_path.setPlaceholderText("Preset MFA dictionary")
+        self.mfa_dictionary_browse = QPushButton("Browse")
 
         self.lowercase = QCheckBox("Lowercase transcript tokens")
         self.lowercase.setChecked(True)
@@ -116,10 +122,15 @@ class AlignmentOptionsPanel(QWidget):
         mfa_model_row = QHBoxLayout()
         mfa_model_row.addWidget(self.mfa_model_path)
         mfa_model_row.addWidget(self.mfa_model_browse)
+        mfa_dictionary_row = QHBoxLayout()
+        mfa_dictionary_row.addWidget(self.mfa_dictionary_path)
+        mfa_dictionary_row.addWidget(self.mfa_dictionary_browse)
+        presets_layout.addRow("Backend", self.alignment_backend)
         presets_layout.addRow("whisper.cpp", whisper_row)
         presets_layout.addRow("Whisper model", whisper_model_row)
         presets_layout.addRow("MFA", mfa_row)
         presets_layout.addRow("MFA model", mfa_model_row)
+        presets_layout.addRow("MFA dictionary", mfa_dictionary_row)
 
         target_group = QGroupBox("Alignment target")
         target_layout = QFormLayout(target_group)
@@ -141,6 +152,7 @@ class AlignmentOptionsPanel(QWidget):
             self.whisper_model_browse,
             self.mfa_browse,
             self.mfa_model_browse,
+            self.mfa_dictionary_browse,
             self.refresh_dependencies,
         ):
             button.setCursor(Qt.PointingHandCursor)
@@ -158,12 +170,15 @@ class AlignmentOptionsPanel(QWidget):
         self.whisper_model_browse.clicked.connect(self.choose_whisper_model)
         self.mfa_browse.clicked.connect(self.choose_mfa)
         self.mfa_model_browse.clicked.connect(self.choose_mfa_model)
+        self.mfa_dictionary_browse.clicked.connect(self.choose_mfa_dictionary)
         self.refresh_dependencies.clicked.connect(self.refresh_dependency_status)
         self.dictionary_path.textChanged.connect(self.options_changed)
         self.whisper_path.textChanged.connect(self.options_changed)
         self.whisper_model_path.textChanged.connect(self.options_changed)
+        self.alignment_backend.currentIndexChanged.connect(self.options_changed)
         self.mfa_path.textChanged.connect(self.options_changed)
         self.mfa_model_path.textChanged.connect(self.options_changed)
+        self.mfa_dictionary_path.textChanged.connect(self.options_changed)
         self.target_word.textChanged.connect(self.options_changed)
         self.following_phoneme.textChanged.connect(self.options_changed)
         self.alignment_mode.currentIndexChanged.connect(self.options_changed)
@@ -215,6 +230,8 @@ class AlignmentOptionsPanel(QWidget):
             self.mfa_path.setText(status.mfa_path)
         if status.acoustic_model_path and not self.mfa_model_path.text().strip():
             self.mfa_model_path.setText(status.acoustic_model_path)
+        if status.dictionary_path and not self.mfa_dictionary_path.text().strip():
+            self.mfa_dictionary_path.setText(status.dictionary_path)
 
     def choose_dictionary(self) -> None:
         current = self.dictionary_path.text().strip()
@@ -256,6 +273,18 @@ class AlignmentOptionsPanel(QWidget):
         if path:
             self.mfa_model_path.setText(path)
 
+    def choose_mfa_dictionary(self) -> None:
+        current = self.mfa_dictionary_path.text().strip()
+        start_dir = str(Path(current).parent) if current else ""
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Choose MFA dictionary",
+            start_dir,
+            "MFA dictionaries (*.dict *.txt *.yaml *.yml *.zip);;All files (*)",
+        )
+        if path:
+            self.mfa_dictionary_path.setText(path)
+
     def set_dictionary_path(self, path: Path) -> None:
         if not self.dictionary_path.text().strip():
             self.dictionary_path.setText(str(path))
@@ -265,8 +294,10 @@ class AlignmentOptionsPanel(QWidget):
             dictionary_path=self.dictionary_path.text().strip(),
             whisper_executable=self.whisper_path.text().strip(),
             whisper_model_path=self.whisper_model_path.text().strip(),
+            alignment_backend=str(self.alignment_backend.currentData() or "draft"),
             mfa_executable=self.mfa_path.text().strip(),
             mfa_acoustic_model_path=self.mfa_model_path.text().strip(),
+            mfa_dictionary_path=self.mfa_dictionary_path.text().strip(),
             lowercase=self.lowercase.isChecked(),
             g2p_unknowns=self.g2p_unknowns.isChecked(),
             alignment_mode=str(self.alignment_mode.currentData() or "phonemes_in_words"),
